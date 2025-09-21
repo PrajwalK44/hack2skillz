@@ -1,43 +1,79 @@
-"use client"
+import { getBackendUrl } from "../lib/api";
+("use client");
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts"
-import { TrendingUp, Clock, MessageSquare, AlertTriangle, Target, Award } from "lucide-react"
+// ...existing imports and code...
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
+import {
+  TrendingUp,
+  Clock,
+  MessageSquare,
+  AlertTriangle,
+  Target,
+  Award,
+} from "lucide-react";
 
 interface Stats {
-  totalTimeSpent: string
-  questionsAsked: number
-  clausesReviewed: number
-  riskFactorsIdentified: number
-  favoriteDocumentType: string
-  averageRiskScore: number
+  totalTimeSpent: string;
+  questionsAsked: number;
+  clausesReviewed: number;
+  riskFactorsIdentified: number;
+  favoriteDocumentType: string;
+  averageRiskScore: number;
 }
 
-interface LearningInsightsProps {
-  stats: Stats
-}
+import { useEffect, useState } from "react";
 
-// Mock data for charts
-const weeklyActivity = [
-  { day: "Mon", documents: 2, points: 150 },
-  { day: "Tue", documents: 1, points: 100 },
-  { day: "Wed", documents: 3, points: 225 },
-  { day: "Thu", documents: 0, points: 0 },
-  { day: "Fri", documents: 2, points: 175 },
-  { day: "Sat", documents: 1, points: 125 },
-  { day: "Sun", documents: 3, points: 250 },
-]
+export function LearningInsights() {
+  const [stats, setStats] = useState<any>(null);
+  const [weeklyActivity, setWeeklyActivity] = useState<any[]>([]);
+  const [documentTypes, setDocumentTypes] = useState<any[]>([]);
+  const [progress, setProgress] = useState<any>(null);
+  const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-const documentTypes = [
-  { name: "Employment Contracts", value: 40, color: "#6366f1" },
-  { name: "Rental Agreements", value: 25, color: "#84cc16" },
-  { name: "Vendor Contracts", value: 20, color: "#f59e0b" },
-  { name: "NDAs", value: 15, color: "#ef4444" },
-]
+  useEffect(() => {
+    async function fetchInsights() {
+      setLoading(true);
+      try {
+        const res = await fetch(`${getBackendUrl()}/api/v1/learning/insights`);
+        const data = await res.json();
+        setStats(data.stats);
+        setWeeklyActivity(data.weeklyActivity || []);
+        setDocumentTypes(data.documentTypes || []);
+        setProgress(data.progress || null);
+        setRecommendations(data.recommendations || []);
+      } catch (err) {
+        setStats(null);
+        setWeeklyActivity([]);
+        setDocumentTypes([]);
+        setProgress(null);
+        setRecommendations([]);
+      }
+      setLoading(false);
+    }
+    fetchInsights();
+  }, []);
 
-export function LearningInsights({ stats }: LearningInsightsProps) {
+  if (loading || !stats) {
+    return (
+      <div className="text-center py-10">Loading learning insights...</div>
+    );
+  }
   return (
     <div className="space-y-6">
       <Card>
@@ -46,7 +82,9 @@ export function LearningInsights({ stats }: LearningInsightsProps) {
             <TrendingUp className="h-5 w-5" />
             Learning Insights
           </CardTitle>
-          <p className="text-muted-foreground">Detailed analytics about your legal document learning journey</p>
+          <p className="text-muted-foreground">
+            Detailed analytics about your legal document learning journey
+          </p>
         </CardHeader>
       </Card>
 
@@ -148,34 +186,17 @@ export function LearningInsights({ stats }: LearningInsightsProps) {
         </CardHeader>
         <CardContent>
           <div className="space-y-6">
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium">Document Analysis Skills</span>
-                <span className="text-sm text-muted-foreground">85%</span>
+            {progress?.map((item: any, idx: number) => (
+              <div key={idx}>
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-sm font-medium">{item.label}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {item.value}%
+                  </span>
+                </div>
+                <Progress value={item.value} className="h-2" />
               </div>
-              <Progress value={85} className="h-2" />
-            </div>
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium">Risk Assessment Accuracy</span>
-                <span className="text-sm text-muted-foreground">72%</span>
-              </div>
-              <Progress value={72} className="h-2" />
-            </div>
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium">Legal Terminology Understanding</span>
-                <span className="text-sm text-muted-foreground">68%</span>
-              </div>
-              <Progress value={68} className="h-2" />
-            </div>
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium">Question Asking Quality</span>
-                <span className="text-sm text-muted-foreground">91%</span>
-              </div>
-              <Progress value={91} className="h-2" />
-            </div>
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -190,30 +211,23 @@ export function LearningInsights({ stats }: LearningInsightsProps) {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg">
-              <h4 className="font-semibold mb-2">Focus Area: Legal Terminology</h4>
-              <p className="text-sm text-muted-foreground mb-3">
-                Your understanding of legal terminology could be improved. Try analyzing more complex documents.
-              </p>
-              <Badge variant="outline">Recommended Action</Badge>
-            </div>
-            <div className="p-4 bg-secondary/5 border border-secondary/20 rounded-lg">
-              <h4 className="font-semibold mb-2">Strength: Question Quality</h4>
-              <p className="text-sm text-muted-foreground mb-3">
-                You excel at asking insightful questions. Keep up the great work!
-              </p>
-              <Badge variant="secondary">Keep It Up</Badge>
-            </div>
-            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <h4 className="font-semibold mb-2">Opportunity: Document Variety</h4>
-              <p className="text-sm text-muted-foreground mb-3">
-                Try analyzing different types of documents to unlock new branches in your literacy tree.
-              </p>
-              <Badge variant="outline">Growth Opportunity</Badge>
-            </div>
+            {recommendations?.map((rec: any, idx: number) => (
+              <div
+                key={idx}
+                className={rec.className || "p-4 border rounded-lg"}
+              >
+                <h4 className="font-semibold mb-2">{rec.title}</h4>
+                <p className="text-sm text-muted-foreground mb-3">
+                  {rec.description}
+                </p>
+                <Badge variant={rec.badgeVariant || "outline"}>
+                  {rec.badgeText}
+                </Badge>
+              </div>
+            ))}
           </div>
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

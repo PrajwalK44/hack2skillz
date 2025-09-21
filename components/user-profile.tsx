@@ -1,101 +1,88 @@
-"use client"
+import { getBackendUrl } from "../lib/api";
+("use client");
 
-import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Progress } from "@/components/ui/progress"
-import { DocumentHistory } from "@/components/document-history"
-import { LearningInsights } from "@/components/learning-insights"
-import { Settings, FileText, TrendingUp, Calendar, Award, Star, Target, Edit3, Save, X } from "lucide-react"
+// ...existing imports and code...
+("use client");
 
-// Mock user data
-const mockUser = {
-  id: "user-123",
-  name: "Alex Johnson",
-  email: "alex.johnson@email.com",
-  avatar: "/professional-avatar.png",
-  joinDate: "January 2024",
-  bio: "Small business owner focused on understanding legal contracts and protecting my interests.",
-  location: "San Francisco, CA",
-  profession: "Entrepreneur",
-  totalPoints: 2450,
-  level: 8,
-  rank: "Legal Explorer",
-  documentsAnalyzed: 12,
-  streak: 7,
-  achievements: 4,
-  preferences: {
-    emailNotifications: true,
-    weeklyDigest: true,
-    achievementAlerts: true,
-    reminderFrequency: "daily",
-  },
-  stats: {
-    totalTimeSpent: "24 hours",
-    questionsAsked: 47,
-    clausesReviewed: 156,
-    riskFactorsIdentified: 23,
-    favoriteDocumentType: "Employment Contracts",
-    averageRiskScore: 65,
-  },
-  recentDocuments: [
-    {
-      id: "doc-1",
-      name: "Employment Agreement - Software Developer.pdf",
-      type: "Employment Contract",
-      analyzedDate: "2024-01-25",
-      riskLevel: "medium",
-      pointsEarned: 150,
-    },
-    {
-      id: "doc-2",
-      name: "Office Lease Agreement.pdf",
-      type: "Rental Agreement",
-      analyzedDate: "2024-01-22",
-      riskLevel: "low",
-      pointsEarned: 125,
-    },
-    {
-      id: "doc-3",
-      name: "Vendor Service Contract.pdf",
-      type: "Vendor Contract",
-      analyzedDate: "2024-01-20",
-      riskLevel: "high",
-      pointsEarned: 175,
-    },
-  ],
-}
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Progress } from "@/components/ui/progress";
+import { DocumentHistory } from "@/components/document-history";
+import { LearningInsights } from "@/components/learning-insights";
+import {
+  Settings,
+  FileText,
+  TrendingUp,
+  Calendar,
+  Award,
+  Star,
+  Target,
+  Edit3,
+  Save,
+  X,
+} from "lucide-react";
+
+import { useEffect } from "react";
 
 export function UserProfile() {
-  const [activeTab, setActiveTab] = useState("overview")
-  const [isEditing, setIsEditing] = useState(false)
-  const [editedProfile, setEditedProfile] = useState({
-    name: mockUser.name,
-    bio: mockUser.bio,
-    location: mockUser.location,
-    profession: mockUser.profession,
-  })
+  const [activeTab, setActiveTab] = useState("overview");
+  const [isEditing, setIsEditing] = useState(false);
+  const [profile, setProfile] = useState<any>(null);
+  const [editedProfile, setEditedProfile] = useState<any>({});
+  const [loading, setLoading] = useState(true);
 
-  const handleSaveProfile = () => {
-    // In a real app, this would save to a backend
-    setIsEditing(false)
-    // Update mockUser with editedProfile values
-  }
+  useEffect(() => {
+    async function fetchProfile() {
+      setLoading(true);
+      try {
+        const res = await fetch(`${getBackendUrl()}/api/v1/profile`);
+        const data = await res.json();
+        setProfile(data);
+        setEditedProfile({
+          name: data.name,
+          bio: data.bio,
+          location: data.location,
+          profession: data.profession,
+        });
+      } catch (err) {
+        setProfile(null);
+      }
+      setLoading(false);
+    }
+    fetchProfile();
+  }, []);
+
+  const handleSaveProfile = async () => {
+    setIsEditing(false);
+    try {
+      await fetch(`${getBackendUrl()}/api/v1/profile`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editedProfile),
+      });
+      setProfile((prev: any) => ({ ...prev, ...editedProfile }));
+    } catch {}
+  };
 
   const handleCancelEdit = () => {
     setEditedProfile({
-      name: mockUser.name,
-      bio: mockUser.bio,
-      location: mockUser.location,
-      profession: mockUser.profession,
-    })
-    setIsEditing(false)
+      name: profile?.name ?? "",
+      bio: profile?.bio ?? "",
+      location: profile?.location ?? "",
+      profession: profile?.profession ?? "",
+    });
+    setIsEditing(false);
+  };
+
+  if (loading || !profile) {
+    return <div className="text-center py-10">Loading profile...</div>;
   }
 
   return (
@@ -108,19 +95,24 @@ export function UserProfile() {
               {/* Avatar and Basic Info */}
               <div className="flex flex-col items-center md:items-start">
                 <Avatar className="w-24 h-24 mb-4">
-                  <AvatarImage src={mockUser.avatar || "/placeholder.svg"} alt={mockUser.name} />
+                  <AvatarImage
+                    src={profile.avatar || "/placeholder.svg"}
+                    alt={profile.name}
+                  />
                   <AvatarFallback className="text-2xl">
-                    {mockUser.name
+                    {profile.name
                       .split(" ")
-                      .map((n) => n[0])
+                      .map((n: string) => n[0])
                       .join("")}
                   </AvatarFallback>
                 </Avatar>
                 <div className="text-center md:text-left">
                   <Badge variant="secondary" className="mb-2">
-                    Level {mockUser.level}
+                    Level {profile.level}
                   </Badge>
-                  <p className="text-sm text-muted-foreground">Member since {mockUser.joinDate}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Member since {profile.joinDate}
+                  </p>
                 </div>
               </div>
 
@@ -133,7 +125,12 @@ export function UserProfile() {
                       <Input
                         id="name"
                         value={editedProfile.name}
-                        onChange={(e) => setEditedProfile({ ...editedProfile, name: e.target.value })}
+                        onChange={(e) =>
+                          setEditedProfile({
+                            ...editedProfile,
+                            name: e.target.value,
+                          })
+                        }
                       />
                     </div>
                     <div>
@@ -141,7 +138,12 @@ export function UserProfile() {
                       <Input
                         id="profession"
                         value={editedProfile.profession}
-                        onChange={(e) => setEditedProfile({ ...editedProfile, profession: e.target.value })}
+                        onChange={(e) =>
+                          setEditedProfile({
+                            ...editedProfile,
+                            profession: e.target.value,
+                          })
+                        }
                       />
                     </div>
                     <div>
@@ -149,7 +151,12 @@ export function UserProfile() {
                       <Input
                         id="location"
                         value={editedProfile.location}
-                        onChange={(e) => setEditedProfile({ ...editedProfile, location: e.target.value })}
+                        onChange={(e) =>
+                          setEditedProfile({
+                            ...editedProfile,
+                            location: e.target.value,
+                          })
+                        }
                       />
                     </div>
                     <div>
@@ -157,7 +164,12 @@ export function UserProfile() {
                       <Textarea
                         id="bio"
                         value={editedProfile.bio}
-                        onChange={(e) => setEditedProfile({ ...editedProfile, bio: e.target.value })}
+                        onChange={(e) =>
+                          setEditedProfile({
+                            ...editedProfile,
+                            bio: e.target.value,
+                          })
+                        }
                         rows={3}
                       />
                     </div>
@@ -166,7 +178,11 @@ export function UserProfile() {
                         <Save className="h-4 w-4 mr-2" />
                         Save
                       </Button>
-                      <Button size="sm" variant="outline" onClick={handleCancelEdit}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleCancelEdit}
+                      >
                         <X className="h-4 w-4 mr-2" />
                         Cancel
                       </Button>
@@ -175,21 +191,36 @@ export function UserProfile() {
                 ) : (
                   <div>
                     <div className="flex items-center gap-2 mb-2">
-                      <h1 className="text-2xl font-bold">{mockUser.name}</h1>
-                      <Button size="sm" variant="ghost" onClick={() => setIsEditing(true)}>
+                      <h1 className="text-2xl font-bold">{profile.name}</h1>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setIsEditing(true)}
+                      >
                         <Edit3 className="h-4 w-4" />
                       </Button>
                     </div>
-                    <p className="text-muted-foreground mb-1">{mockUser.profession}</p>
-                    <p className="text-sm text-muted-foreground mb-3">{mockUser.location}</p>
-                    <p className="text-sm mb-4">{mockUser.bio}</p>
+                    <p className="text-muted-foreground mb-1">
+                      {profile.profession}
+                    </p>
+                    <p className="text-sm text-muted-foreground mb-3">
+                      {profile.location}
+                    </p>
+                    <p className="text-sm mb-4">{profile.bio}</p>
                     <div className="flex items-center gap-4 text-sm">
-                      <Badge variant="outline" className="flex items-center gap-1">
+                      <Badge
+                        variant="outline"
+                        className="flex items-center gap-1"
+                      >
                         <Star className="h-3 w-3" />
-                        {mockUser.rank}
+                        {profile.rank}
                       </Badge>
-                      <span className="text-muted-foreground">{mockUser.totalPoints.toLocaleString()} points</span>
-                      <span className="text-muted-foreground">{mockUser.documentsAnalyzed} documents analyzed</span>
+                      <span className="text-muted-foreground">
+                        {profile.totalPoints?.toLocaleString()} points
+                      </span>
+                      <span className="text-muted-foreground">
+                        {profile.documentsAnalyzed} documents analyzed
+                      </span>
                     </div>
                   </div>
                 )}
@@ -202,7 +233,7 @@ export function UserProfile() {
                     <Target className="h-4 w-4 text-primary" />
                     <span className="text-sm font-semibold">Streak</span>
                   </div>
-                  <p className="text-2xl font-bold">{mockUser.streak}</p>
+                  <p className="text-2xl font-bold">{profile.streak}</p>
                   <p className="text-xs text-muted-foreground">days</p>
                 </div>
                 <div className="text-center p-3 bg-muted/50 rounded-lg">
@@ -210,7 +241,7 @@ export function UserProfile() {
                     <Award className="h-4 w-4 text-secondary" />
                     <span className="text-sm font-semibold">Badges</span>
                   </div>
-                  <p className="text-2xl font-bold">{mockUser.achievements}</p>
+                  <p className="text-2xl font-bold">{profile.achievements}</p>
                   <p className="text-xs text-muted-foreground">earned</p>
                 </div>
               </div>
@@ -220,7 +251,11 @@ export function UserProfile() {
       </div>
 
       {/* Main Content Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-6"
+      >
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
@@ -242,13 +277,20 @@ export function UserProfile() {
                 <div className="space-y-6">
                   <div>
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm font-medium">Level Progress</span>
+                      <span className="text-sm font-medium">
+                        Level Progress
+                      </span>
                       <span className="text-sm text-muted-foreground">
-                        Level {mockUser.level} - {mockUser.rank}
+                        Level {profile.level} - {profile.rank}
                       </span>
                     </div>
-                    <Progress value={65} className="h-3" />
-                    <p className="text-xs text-muted-foreground mt-1">550 points to next level</p>
+                    <Progress
+                      value={profile.levelProgress || 0}
+                      className="h-3"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {profile.pointsToNextLevel} points to next level
+                    </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
@@ -257,16 +299,26 @@ export function UserProfile() {
                         <FileText className="h-4 w-4 text-primary" />
                         <span className="text-sm font-semibold">Documents</span>
                       </div>
-                      <p className="text-2xl font-bold">{mockUser.documentsAnalyzed}</p>
-                      <p className="text-xs text-muted-foreground">analyzed this month</p>
+                      <p className="text-2xl font-bold">
+                        {profile.documentsAnalyzedThisMonth}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        analyzed this month
+                      </p>
                     </div>
                     <div className="p-4 bg-muted/50 rounded-lg">
                       <div className="flex items-center gap-2 mb-2">
                         <Calendar className="h-4 w-4 text-secondary" />
-                        <span className="text-sm font-semibold">Time Spent</span>
+                        <span className="text-sm font-semibold">
+                          Time Spent
+                        </span>
                       </div>
-                      <p className="text-2xl font-bold">24h</p>
-                      <p className="text-xs text-muted-foreground">learning this month</p>
+                      <p className="text-2xl font-bold">
+                        {profile.timeSpentThisMonth}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        learning this month
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -286,13 +338,21 @@ export function UserProfile() {
                       Analyze New Document
                     </a>
                   </Button>
-                  <Button variant="outline" className="w-full justify-start bg-transparent" asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start bg-transparent"
+                    asChild
+                  >
                     <a href="/progress">
                       <Award className="h-4 w-4 mr-2" />
                       View Achievements
                     </a>
                   </Button>
-                  <Button variant="outline" className="w-full justify-start bg-transparent" asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start bg-transparent"
+                    asChild
+                  >
                     <a href="/analysis/demo-document">
                       <TrendingUp className="h-4 w-4 mr-2" />
                       Continue Analysis
@@ -310,8 +370,11 @@ export function UserProfile() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {mockUser.recentDocuments.map((doc, index) => (
-                  <div key={index} className="flex items-center gap-4 p-4 border rounded-lg">
+                {profile.recentDocuments?.map((doc: any, index: number) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-4 p-4 border rounded-lg"
+                  >
                     <FileText className="h-8 w-8 text-primary flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold truncate">{doc.name}</p>
@@ -324,15 +387,17 @@ export function UserProfile() {
                             doc.riskLevel === "high"
                               ? "destructive"
                               : doc.riskLevel === "medium"
-                                ? "secondary"
-                                : "outline"
+                              ? "secondary"
+                              : "outline"
                           }
                           className="text-xs"
                         >
-                          {doc.riskLevel.toUpperCase()} RISK
+                          {doc.riskLevel?.toUpperCase()} RISK
                         </Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">Analyzed on {doc.analyzedDate}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Analyzed on {doc.analyzedDate}
+                      </p>
                     </div>
                     <div className="text-right">
                       <Badge variant="secondary" className="text-xs">
@@ -347,11 +412,11 @@ export function UserProfile() {
         </TabsContent>
 
         <TabsContent value="documents">
-          <DocumentHistory documents={mockUser.recentDocuments} />
+          <DocumentHistory documents={profile.recentDocuments || []} />
         </TabsContent>
 
         <TabsContent value="insights">
-          <LearningInsights stats={mockUser.stats} />
+          <LearningInsights />
         </TabsContent>
 
         <TabsContent value="settings">
@@ -368,23 +433,38 @@ export function UserProfile() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">Email Notifications</p>
-                      <p className="text-sm text-muted-foreground">Receive updates about your documents</p>
+                      <p className="text-sm text-muted-foreground">
+                        Receive updates about your documents
+                      </p>
                     </div>
-                    <input type="checkbox" defaultChecked={mockUser.preferences.emailNotifications} />
+                    <input
+                      type="checkbox"
+                      defaultChecked={profile.preferences?.emailNotifications}
+                    />
                   </div>
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">Weekly Digest</p>
-                      <p className="text-sm text-muted-foreground">Summary of your weekly progress</p>
+                      <p className="text-sm text-muted-foreground">
+                        Summary of your weekly progress
+                      </p>
                     </div>
-                    <input type="checkbox" defaultChecked={mockUser.preferences.weeklyDigest} />
+                    <input
+                      type="checkbox"
+                      defaultChecked={profile.preferences?.weeklyDigest}
+                    />
                   </div>
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">Achievement Alerts</p>
-                      <p className="text-sm text-muted-foreground">Get notified when you earn badges</p>
+                      <p className="text-sm text-muted-foreground">
+                        Get notified when you earn badges
+                      </p>
                     </div>
-                    <input type="checkbox" defaultChecked={mockUser.preferences.achievementAlerts} />
+                    <input
+                      type="checkbox"
+                      defaultChecked={profile.preferences?.achievementAlerts}
+                    />
                   </div>
                 </div>
               </CardContent>
@@ -398,13 +478,15 @@ export function UserProfile() {
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="email">Email Address</Label>
-                    <Input id="email" value={mockUser.email} disabled />
+                    <Input id="email" value={profile.email || ""} disabled />
                   </div>
                   <div>
                     <Label htmlFor="reminder">Reminder Frequency</Label>
                     <select
                       className="w-full p-2 border rounded-md"
-                      defaultValue={mockUser.preferences.reminderFrequency}
+                      defaultValue={
+                        profile.preferences?.reminderFrequency || "weekly"
+                      }
                     >
                       <option value="daily">Daily</option>
                       <option value="weekly">Weekly</option>
@@ -424,5 +506,5 @@ export function UserProfile() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }
