@@ -1,6 +1,10 @@
+import { getBackendUrl } from "../../../lib/api";
+("use client");
+
 import { AnalysisDashboard } from "@/components/analysis-dashboard";
 import { Shield, ArrowLeft, Download, Share } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 interface AnalysisPageProps {
   params: {
@@ -9,6 +13,35 @@ interface AnalysisPageProps {
 }
 
 export default function AnalysisPage({ params }: AnalysisPageProps) {
+  const [documentData, setDocumentData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDocumentData = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch(
+          `${getBackendUrl()}/api/v1/document/${params.documentId}`,
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          }
+        );
+
+        if (res.ok) {
+          const data = await res.json();
+          setDocumentData(data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch document data:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (params.documentId) {
+      fetchDocumentData();
+    }
+  }, [params.documentId]);
   return (
     <div className="min-h-screen bg-gray-900 text-gray-100">
       {/* Header */}
@@ -51,7 +84,19 @@ export default function AnalysisPage({ params }: AnalysisPageProps) {
         </div>
       </header>
 
-      <AnalysisDashboard documentId={params.documentId} />
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-8">
+        {isLoading ? (
+          <div className="flex items-center justify-center min-h-[400px]">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-400 mx-auto mb-4"></div>
+              <p className="text-gray-400">Loading document analysis...</p>
+            </div>
+          </div>
+        ) : (
+          <AnalysisDashboard documentId={params.documentId} />
+        )}
+      </main>
     </div>
   );
 }
